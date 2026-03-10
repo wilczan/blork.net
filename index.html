@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+
+<title>Blork Paranormal</title>
+
+<link rel="icon" href="blork.net.jpg">
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background-image:url("bt.jpg");
+background-size:cover;
+background-position:center;
+color:white;
+text-align:center;
+}
+
+button{
+padding:12px;
+margin:10px;
+font-size:15px;
+background:black;
+color:white;
+border:1px solid white;
+cursor:pointer;
+}
+
+input,textarea{
+background:black;
+color:white;
+border:1px solid white;
+padding:8px;
+}
+
+textarea{
+width:60%;
+height:100px;
+}
+
+.section{
+display:none;
+padding:40px;
+}
+
+.post{
+border:1px solid white;
+margin:20px;
+padding:20px;
+background:rgba(0,0,0,0.7);
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="login">
+
+<h1>BLORK</h1>
+
+<h3>Logowanie</h3>
+
+<input id="loginUser" placeholder="Nazwa użytkownika">
+<br><br>
+<input id="loginPass" type="password" placeholder="Hasło">
+<br>
+
+<button onclick="login()">Zaloguj</button>
+
+<h3>Rejestracja</h3>
+
+<input id="regUser" placeholder="Nazwa użytkownika">
+<br><br>
+<input id="regPass" type="password" placeholder="Hasło">
+<br>
+
+<button onclick="register()">Utwórz konto</button>
+
+<br><br>
+
+<button onclick="guest()">Wejdź jako gość</button>
+
+</div>
+
+
+<div id="start" class="section">
+
+<h2>Menu</h2>
+
+<button onclick="show('about')">O nas</button>
+
+<button onclick="show('forum')">Forum</button>
+
+</div>
+
+
+<div id="about" class="section">
+
+<h2>O nas</h2>
+
+<p>
+Społeczność badająca zjawiska paranormalne.
+Użytkownicy mogą dzielić się nagraniami,
+zdjęciami i historiami niewyjaśnionych zdarzeń.
+</p>
+
+<button onclick="back()">Powrót</button>
+
+</div>
+
+
+<div id="forum" class="section">
+
+<h2>Forum</h2>
+
+<div id="postArea">
+
+<textarea id="text" placeholder="Napisz post"></textarea>
+<br><br>
+
+<input type="file" id="file">
+<br><br>
+
+<button onclick="addPost()">Opublikuj</button>
+
+</div>
+
+<div id="posts"></div>
+
+<button onclick="back()">Powrót</button>
+
+</div>
+
+
+<script>
+
+let currentUser=null
+
+let users=JSON.parse(localStorage.getItem("users")) || []
+
+let posts=JSON.parse(localStorage.getItem("posts")) || []
+
+function register(){
+
+let u=document.getElementById("regUser").value
+let p=document.getElementById("regPass").value
+
+if(!u || !p) return
+
+users.push({user:u,pass:p})
+
+localStorage.setItem("users",JSON.stringify(users))
+
+alert("konto utworzone")
+
+}
+
+function login(){
+
+let u=document.getElementById("loginUser").value
+let p=document.getElementById("loginPass").value
+
+let found=users.find(x=>x.user===u && x.pass===p)
+
+if(found){
+
+currentUser=u
+
+enter()
+
+}
+
+else{
+
+alert("błędne dane")
+
+}
+
+}
+
+function guest(){
+
+currentUser="Gość"
+
+enter()
+
+}
+
+function enter(){
+
+document.getElementById("login").style.display="none"
+document.getElementById("start").style.display="block"
+
+if(currentUser==="Gość")
+document.getElementById("postArea").style.display="none"
+
+}
+
+function show(section){
+
+document.getElementById("start").style.display="none"
+document.getElementById(section).style.display="block"
+
+if(section==="forum") loadPosts()
+
+}
+
+function back(){
+
+document.getElementById("start").style.display="block"
+document.getElementById("about").style.display="none"
+document.getElementById("forum").style.display="none"
+
+}
+
+function addPost(){
+
+let text=document.getElementById("text").value
+let file=document.getElementById("file").files[0]
+
+let fileData=null
+let type=null
+
+if(file){
+
+type=file.type
+
+let reader=new FileReader()
+
+reader.onload=function(){
+
+fileData=reader.result
+
+savePost(text,fileData,type)
+
+}
+
+reader.readAsDataURL(file)
+
+}
+else{
+
+savePost(text,null,null)
+
+}
+
+}
+
+function savePost(text,file,type){
+
+let post={
+user:currentUser,
+text:text,
+file:file,
+type:type
+}
+
+posts.unshift(post)
+
+localStorage.setItem("posts",JSON.stringify(posts))
+
+loadPosts()
+
+document.getElementById("text").value=""
+document.getElementById("file").value=""
+
+}
+
+function loadPosts(){
+
+let container=document.getElementById("posts")
+
+container.innerHTML=""
+
+posts.forEach(p=>{
+
+let media=""
+
+if(p.file){
+
+if(p.type.startsWith("video"))
+media="<video controls width='300' src='"+p.file+"'></video>"
+
+else if(p.type.startsWith("audio"))
+media="<audio controls src='"+p.file+"'></audio>"
+
+else
+media="<img width='300' src='"+p.file+"'>"
+
+}
+
+container.innerHTML+=`
+
+<div class="post">
+
+<b>${p.user}</b>
+
+<p>${p.text}</p>
+
+${media}
+
+</div>
+
+`
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
